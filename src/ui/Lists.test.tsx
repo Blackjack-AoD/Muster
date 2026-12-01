@@ -81,7 +81,32 @@ describe('Lists', () => {
     const patrol = screen.getByRole('link', { name: /Patrol/ });
     expect(strikeForce.getAttribute('href')).toBe('#/r/one');
     expect(patrol.getAttribute('href')).toBe('#/r/two');
-    within(strikeForce).getByText('1,500');
-    within(patrol).getByText('2,000');
+    await within(strikeForce).findByText('/1,500');
+    await within(patrol).findByText('/2,000');
+  });
+
+  it("shows each list's current points next to its points limit", async () => {
+    const { roster } = world(UNITS);
+    const force = { ...roster.forces[0], selections: [{ uid: 's1', key: 'tac', number: 1, children: [] }] };
+    await renderScreen(<Lists />, {
+      files: worldFiles(UNITS),
+      rosters: [{ ...roster, uid: 'one', name: 'Strike Force', costLimit: 1500, forces: [force] }],
+    });
+
+    const card = screen.getByRole('link', { name: /Strike Force/ });
+    await waitFor(() => expect(card.querySelector('.pts')?.textContent).toBe('100/1,500pts'));
+    expect(card.querySelector('.pts.over')).toBeNull();
+  });
+
+  it('marks a list over its points limit on its card', async () => {
+    const { roster } = world(UNITS);
+    const force = { ...roster.forces[0], selections: [{ uid: 's1', key: 'tac', number: 1, children: [] }] };
+    await renderScreen(<Lists />, {
+      files: worldFiles(UNITS),
+      rosters: [{ ...roster, uid: 'one', name: 'Patrol', costLimit: 50, forces: [force] }],
+    });
+
+    const card = screen.getByRole('link', { name: /Patrol/ });
+    await waitFor(() => expect(card.querySelector('.pts.over')?.textContent).toBe('100/50pts'));
   });
 });

@@ -3,12 +3,20 @@ import { go } from '../app';
 import type { RepoState } from '../data/db';
 import { Evaluator, uid, type Roster } from '../data/engine';
 import { newListLimit } from '../data/units';
-import { activeSystems, getContext, rosterGameKey, systemsOf, gameKey, type SystemInfo } from '../data/library';
+import {
+  activeSystems,
+  contextsFor,
+  getContext,
+  rosterGameKey,
+  systemsOf,
+  gameKey,
+  type SystemInfo,
+} from '../data/library';
 import { failureReason } from '../data/sync';
 import { addRoster, failureMessage, toast, useStore } from '../store';
 import { setUpForce } from '../data/setup';
 import type { Context } from '../data/catalog';
-import { Empty, Link, Loading, Sheet, TopBar, ago, fmtN } from './common';
+import { Empty, Link, Loading, Pts, Sheet, TopBar, ago, fmtN } from './common';
 import { Icon } from './Icon';
 
 export function catalogueName(repos: RepoState[], repo: string, id: string) {
@@ -86,10 +94,7 @@ export function Lists() {
                   {systemName(repos, r.repo, r.gameSystemId)} · edited {ago(r.updated)}
                 </div>
               </div>
-              <div class="rc-side">
-                <span class="rc-limit">{r.costLimit > 0 ? fmtN(r.costLimit) : '∞'}</span>
-                <span class="u">pts</span>
-              </div>
+              <RosterPoints roster={r} repos={repos} />
             </Link>
           ))}
         </div>
@@ -105,6 +110,33 @@ export function Lists() {
         </button>
       )}
       {creating && <NewList onClose={() => setCreating(false)} />}
+    </div>
+  );
+}
+
+function RosterPoints({ roster, repos }: { roster: Roster; repos: RepoState[] }) {
+  const [total, setTotal] = useState<number>();
+  useEffect(() => {
+    let live = true;
+    contextsFor(roster, repos)
+      .then((ctx) => live && setTotal(new Evaluator(roster, ctx).total))
+      // the card still shows the limit when the army's data can't be read
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [roster, repos]);
+
+  return (
+    <div class="rc-side">
+      {total === undefined ? (
+        <>
+          <span class="rc-limit">{roster.costLimit > 0 ? fmtN(roster.costLimit) : '∞'}</span>
+          <span class="u">pts</span>
+        </>
+      ) : (
+        <Pts v={total} limit={roster.costLimit} />
+      )}
     </div>
   );
 }

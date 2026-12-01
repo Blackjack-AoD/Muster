@@ -393,6 +393,9 @@ input:focus {
 .rc-side {
   text-align: right;
 }
+.rc-side .pts {
+  font-size: 18px;
+}
 .rc-limit {
   display: block;
   font-family: Cinzel, serif;
